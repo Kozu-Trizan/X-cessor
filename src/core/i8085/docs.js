@@ -1,0 +1,81 @@
+// Instruction reference for the 8085 palette.
+const D = 'Data Transfer', A = 'Arithmetic', L = 'Logical', B = 'Branch', M = 'Machine Control';
+
+const rows = [
+  // group, mnemonic, syntax, template, description, flags, bytes, T-states
+  [D, 'MOV', 'MOV Rd, Rs', 'MOV A, B', 'Copy register Rs (or memory M = [HL]) into Rd.', 'none', '1', '4 (reg) · 7 (M)'],
+  [D, 'MVI', 'MVI R, data8', 'MVI A, 00H', 'Load an 8-bit immediate value into a register or M.', 'none', '2', '7 (reg) · 10 (M)'],
+  [D, 'LXI', 'LXI Rp, data16', 'LXI H, 2050H', 'Load a 16-bit immediate into register pair B, D, H or SP.', 'none', '3', '10'],
+  [D, 'LDA', 'LDA addr', 'LDA 2050H', 'Load A from memory address.', 'none', '3', '13'],
+  [D, 'STA', 'STA addr', 'STA 2050H', 'Store A to memory address.', 'none', '3', '13'],
+  [D, 'LHLD', 'LHLD addr', 'LHLD 2050H', 'L ← [addr], H ← [addr+1].', 'none', '3', '16'],
+  [D, 'SHLD', 'SHLD addr', 'SHLD 2050H', '[addr] ← L, [addr+1] ← H.', 'none', '3', '16'],
+  [D, 'LDAX', 'LDAX Rp', 'LDAX B', 'Load A from the address held in BC or DE.', 'none', '1', '7'],
+  [D, 'STAX', 'STAX Rp', 'STAX D', 'Store A at the address held in BC or DE.', 'none', '1', '7'],
+  [D, 'XCHG', 'XCHG', 'XCHG', 'Exchange HL with DE.', 'none', '1', '4'],
+  [D, 'IN', 'IN port', 'IN 00H', 'Read input port into A.', 'none', '2', '10'],
+  [D, 'OUT', 'OUT port', 'OUT 00H', 'Write A to output port.', 'none', '2', '10'],
+
+  [A, 'ADD', 'ADD R', 'ADD B', 'A ← A + R.', 'S Z AC P CY', '1', '4 (reg) · 7 (M)'],
+  [A, 'ADI', 'ADI data8', 'ADI 05H', 'A ← A + data.', 'S Z AC P CY', '2', '7'],
+  [A, 'ADC', 'ADC R', 'ADC B', 'A ← A + R + CY.', 'S Z AC P CY', '1', '4 (reg) · 7 (M)'],
+  [A, 'ACI', 'ACI data8', 'ACI 05H', 'A ← A + data + CY.', 'S Z AC P CY', '2', '7'],
+  [A, 'SUB', 'SUB R', 'SUB B', 'A ← A − R.', 'S Z AC P CY', '1', '4 (reg) · 7 (M)'],
+  [A, 'SUI', 'SUI data8', 'SUI 05H', 'A ← A − data.', 'S Z AC P CY', '2', '7'],
+  [A, 'SBB', 'SBB R', 'SBB B', 'A ← A − R − CY.', 'S Z AC P CY', '1', '4 (reg) · 7 (M)'],
+  [A, 'SBI', 'SBI data8', 'SBI 05H', 'A ← A − data − CY.', 'S Z AC P CY', '2', '7'],
+  [A, 'INR', 'INR R', 'INR A', 'Increment register or M by 1.', 'S Z AC P', '1', '4 (reg) · 10 (M)'],
+  [A, 'DCR', 'DCR R', 'DCR B', 'Decrement register or M by 1.', 'S Z AC P', '1', '4 (reg) · 10 (M)'],
+  [A, 'INX', 'INX Rp', 'INX H', 'Increment register pair.', 'none', '1', '6'],
+  [A, 'DCX', 'DCX Rp', 'DCX H', 'Decrement register pair.', 'none', '1', '6'],
+  [A, 'DAD', 'DAD Rp', 'DAD B', 'HL ← HL + Rp.', 'CY', '1', '10'],
+  [A, 'DAA', 'DAA', 'DAA', 'Decimal-adjust A after BCD addition.', 'S Z AC P CY', '1', '4'],
+
+  [L, 'ANA', 'ANA R', 'ANA B', 'A ← A AND R.', 'S Z P · CY=0 AC=1', '1', '4 (reg) · 7 (M)'],
+  [L, 'ANI', 'ANI data8', 'ANI 0FH', 'A ← A AND data.', 'S Z P · CY=0 AC=1', '2', '7'],
+  [L, 'ORA', 'ORA R', 'ORA B', 'A ← A OR R.', 'S Z P · CY=0 AC=0', '1', '4 (reg) · 7 (M)'],
+  [L, 'ORI', 'ORI data8', 'ORI 80H', 'A ← A OR data.', 'S Z P · CY=0 AC=0', '2', '7'],
+  [L, 'XRA', 'XRA R', 'XRA A', 'A ← A XOR R. (XRA A clears A.)', 'S Z P · CY=0 AC=0', '1', '4 (reg) · 7 (M)'],
+  [L, 'XRI', 'XRI data8', 'XRI 0FFH', 'A ← A XOR data.', 'S Z P · CY=0 AC=0', '2', '7'],
+  [L, 'CMP', 'CMP R', 'CMP B', 'Compare A with R (A − R, result discarded). CY=1 if A < R, Z=1 if equal.', 'S Z AC P CY', '1', '4 (reg) · 7 (M)'],
+  [L, 'CPI', 'CPI data8', 'CPI 0AH', 'Compare A with data.', 'S Z AC P CY', '2', '7'],
+  [L, 'RLC', 'RLC', 'RLC', 'Rotate A left; bit 7 to CY and bit 0.', 'CY', '1', '4'],
+  [L, 'RRC', 'RRC', 'RRC', 'Rotate A right; bit 0 to CY and bit 7.', 'CY', '1', '4'],
+  [L, 'RAL', 'RAL', 'RAL', 'Rotate A left through carry.', 'CY', '1', '4'],
+  [L, 'RAR', 'RAR', 'RAR', 'Rotate A right through carry.', 'CY', '1', '4'],
+  [L, 'CMA', 'CMA', 'CMA', 'Complement A (one’s complement).', 'none', '1', '4'],
+  [L, 'CMC', 'CMC', 'CMC', 'Complement carry flag.', 'CY', '1', '4'],
+  [L, 'STC', 'STC', 'STC', 'Set carry flag.', 'CY', '1', '4'],
+
+  [B, 'JMP', 'JMP addr', 'JMP LABEL', 'Jump unconditionally.', 'none', '3', '10'],
+  [B, 'J_', 'Jcc addr', 'JNZ LABEL', 'Conditional jump: JZ JNZ JC JNC JP JM JPE JPO.', 'none', '3', '7 / 10 taken'],
+  [B, 'CALL', 'CALL addr', 'CALL LABEL', 'Push return address and jump to subroutine.', 'none', '3', '18'],
+  [B, 'C_', 'Ccc addr', 'CNZ LABEL', 'Conditional call: CZ CNZ CC CNC CP CM CPE CPO.', 'none', '3', '9 / 18 taken'],
+  [B, 'RET', 'RET', 'RET', 'Return from subroutine.', 'none', '1', '10'],
+  [B, 'R_', 'Rcc', 'RNZ', 'Conditional return: RZ RNZ RC RNC RP RM RPE RPO.', 'none', '1', '6 / 12 taken'],
+  [B, 'PCHL', 'PCHL', 'PCHL', 'Jump to the address in HL.', 'none', '1', '6'],
+  [B, 'RST', 'RST n', 'RST 5', 'Restart: call address n×8. With nothing at the vector it returns to the monitor (stops).', 'none', '1', '12'],
+
+  [M, 'PUSH', 'PUSH Rp', 'PUSH B', 'Push register pair B, D, H or PSW onto the stack.', 'none', '1', '12'],
+  [M, 'POP', 'POP Rp', 'POP B', 'Pop register pair B, D, H or PSW from the stack.', 'POP PSW: all', '1', '10'],
+  [M, 'XTHL', 'XTHL', 'XTHL', 'Exchange HL with the top of the stack.', 'none', '1', '16'],
+  [M, 'SPHL', 'SPHL', 'SPHL', 'SP ← HL.', 'none', '1', '6'],
+  [M, 'EI', 'EI', 'EI', 'Enable interrupts (after the next instruction).', 'none', '1', '4'],
+  [M, 'DI', 'DI', 'DI', 'Disable interrupts.', 'none', '1', '4'],
+  [M, 'RIM', 'RIM', 'RIM', 'Read interrupt masks, pending interrupts and SID into A.', 'none', '1', '4'],
+  [M, 'SIM', 'SIM', 'SIM', 'Set interrupt masks / reset RST7.5 / output SOD from A.', 'none', '1', '4'],
+  [M, 'NOP', 'NOP', 'NOP', 'No operation.', 'none', '1', '4'],
+  [M, 'HLT', 'HLT', 'HLT', 'Halt the processor (end of program).', 'none', '1', '5'],
+
+  // Assembler directives
+  ['Directives', 'ORG', 'ORG addr', 'ORG 2050H', 'Set the address for the following code/data.', '—', '0', '—'],
+  ['Directives', 'DB', 'DB values', 'DB 05H, 0AH, 3FH', 'Define bytes (numbers or \'text\').', '—', 'n', '—'],
+  ['Directives', 'DW', 'DW values', 'DW 1234H', 'Define 16-bit words (little-endian).', '—', '2n', '—'],
+  ['Directives', 'DS', 'DS count', 'DS 10', 'Reserve bytes without initialising them.', '—', 'n', '—'],
+  ['Directives', 'EQU', 'NAME EQU value', 'COUNT EQU 0AH', 'Define a named constant.', '—', '0', '—'],
+  ['Directives', 'END', 'END', 'END', 'End of source.', '—', '0', '—'],
+];
+
+export const INSTRUCTIONS_8085 = rows.map(([group, mnemonic, syntax, template, desc, flags, bytes, cycles]) => ({
+  group, mnemonic, syntax, template, desc, flags, bytes, cycles,
+}));
