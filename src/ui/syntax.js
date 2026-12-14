@@ -61,7 +61,7 @@ export function highlightLine(line, arch, bad) {
       const after = line.slice(i + w.length);
       let cls = '';
       if (!sawMnemonic && /^\s*:/.test(after) && !syn.registers.has(up)) cls = 't-label';
-      else if (NUM.test(w) && /^[0-9$]/.test(w)) cls = 't-num';
+      else if ((NUM.test(w) && /^[0-9$]/.test(w)) || (/^[A-F][0-9A-F]+H$/i.test(w) && !syn.registers.has(up) && !syn.mnemonics.has(up))) cls = 't-num';
       else if (syn.mnemonics.has(up)) { cls = 't-mn'; sawMnemonic = true; }
       else if (syn.registers.has(up)) cls = 't-reg';
       else if (syn.directives.has(up)) { cls = 't-dir'; sawMnemonic = true; }

@@ -89,7 +89,12 @@ export function evaluate(src, lookup, pc) {
     if (t.k === 'pc') return pc;
     if (t.k === 'sym') {
       const v = lookup(t.v);
-      if (v === undefined) { unresolved.push(t.v); return 0; }
+      if (v === undefined) {
+        // Forgiving hex: "C000H" / "FFH" without the leading 0, when no such label exists.
+        if (/^[A-F][0-9A-F]+H$/.test(t.v)) return parseInt(t.v.slice(0, -1), 16);
+        unresolved.push(t.v);
+        return 0;
+      }
       return v;
     }
     if (t.k === '(') {

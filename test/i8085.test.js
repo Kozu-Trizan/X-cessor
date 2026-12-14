@@ -221,3 +221,11 @@ test('all samples assemble and produce expected results', () => {
     expect[s.id]?.(m);
   }
 });
+
+test('hex without a leading zero (C000h) is accepted unless a label has that name', () => {
+  let r = asm('LDA C000h\nMVI A, FFh\nHLT');
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(bytesOf(r), [0x3a, 0x00, 0xc0, 0x3e, 0xff, 0x76]);
+  r = asm('JMP FACEH\nFACEH: HLT');
+  assert.deepEqual(bytesOf(r), [0xc3, 0x03, 0x80, 0x76]);
+});

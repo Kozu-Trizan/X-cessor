@@ -913,6 +913,8 @@ function runPass(stmts, prev, opts, pass, prevCodeEnd, segNames) {
       else { s = prev.get(name); fwd = true; }
       if (!s) {
         if (name === '@DATA' || name === '@CODE' || name === '@STACK' || name === 'DGROUP' || segNames.has(name)) return V(opts.segment);
+        // Forgiving hex: "C000h" / "FFh" without the leading 0, when no such symbol exists.
+        if (/^[A-F][0-9A-F]+H$/i.test(name)) return V(parseInt(name.slice(0, -1), 16));
         ctx.undefs.add(name);
         return V(0, { fwd: true, undef: true });
       }
